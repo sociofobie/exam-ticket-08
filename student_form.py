@@ -1,12 +1,17 @@
 import sqlite3
 import tkinter as tk
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from tkinter import messagebox, ttk
 
 
 DATABASE = Path(__file__).with_name("students.sqlite3")
 FIELDS = ("Фамилия", "Имя", "Отчество", "Дата рождения", "Номер группы")
+BIRTHDAY_FORMAT = "ДД.ММ.ГГГГ"
+
+
+def format_birthday(day):
+    return f"{day.day:02d}.{day.month:02d}.{day.year:04d}"
 
 
 def save_student(db, values):
@@ -15,17 +20,17 @@ def save_student(db, values):
         raise ValueError("Введите фамилию, имя и номер группы.")
 
     try:
-        day = date.fromisoformat(birthday)
-        if day > date.today() or day.isoformat() != birthday:
+        day = datetime.strptime(birthday, "%d.%m.%Y").date()
+        if day > date.today() or format_birthday(day) != birthday:
             raise ValueError
     except ValueError:
-        raise ValueError("Введите дату в формате ГГГГ-ММ-ДД, не позднее сегодняшней.") from None
+        raise ValueError(f"Введите дату в формате {BIRTHDAY_FORMAT}, не позднее сегодняшней.") from None
 
     with db:
         db.execute(
             """INSERT INTO students (surname, name, patronymic, birthday, group_no)
                VALUES (?, ?, ?, ?, ?)""",
-            (surname, name, patronymic, birthday, group),
+            (surname, name, patronymic, day.isoformat(), group),
         )
 
 
@@ -57,7 +62,7 @@ def main():
             entry.grid(row=row, column=1, sticky="ew" if row < 3 else "w", pady=4)
             entries.append(entry)
 
-        ttk.Label(form, text="ГГГГ-ММ-ДД").grid(row=3, column=2, sticky="w", padx=(8, 0))
+        ttk.Label(form, text=BIRTHDAY_FORMAT).grid(row=3, column=2, sticky="w", padx=(8, 0))
 
         def submit():
             try:
@@ -79,11 +84,12 @@ def main():
         window.mainloop()
 
         print(" | ".join(FIELDS))
-        for student in db.execute(
+        for surname, name, patronymic, birthday, group in db.execute(
             """SELECT surname, name, COALESCE(patronymic, ''), birthday, group_no
                FROM students ORDER BY id"""
         ):
-            print(" | ".join(student))
+            display_birthday = format_birthday(date.fromisoformat(birthday))
+            print(" | ".join((surname, name, patronymic, display_birthday, group)))
     finally:
         db.close()
 
