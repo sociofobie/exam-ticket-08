@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Регистрация</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f5f4ef;
+      color: #17241d;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 29rem;
+      margin: clamp(1.5rem, 8vh, 5rem) auto;
+      padding-inline: 1.25rem;
+    }
+
+    h1 { margin: 0 0 1.5rem; }
+    form, .field { display: grid; }
+    form { gap: 1.1rem; }
+    .field { gap: .25rem; }
+    label { font-weight: 600; }
+
+    input, button {
+      min-height: 2.75rem;
+      border: 1px solid #6b796e;
+      border-radius: .375rem;
+      padding: .5rem .75rem;
+      font: inherit;
+    }
+
+    input { width: 100%; color: inherit; background: #fff; }
+    input[aria-invalid="true"] { border-color: #9c2920; }
+    :focus-visible { outline: 2px solid #256449; outline-offset: 3px; }
+
+    button {
+      border-color: #1d513b;
+      background: #1d513b;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: #153c2c; }
+    .hint, .error { margin: 0; font-size: .875rem; }
+    .hint { color: #42584a; }
+    .error { color: #9c2920; }
+    .error:empty { display: none; }
+    [role="status"] { margin-top: 1rem; color: #1d513b; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Регистрация</h1>
+    <form id="registration" novalidate>
+      <div class="field">
+        <label for="age">Возраст</label>
+        <input id="age" type="number" min="13" max="120" step="1" required
+               aria-describedby="age-hint age-error">
+        <p id="age-hint" class="hint">От 13 до 120 лет включительно.</p>
+        <p id="age-error" class="error"></p>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required aria-describedby="email-error">
+        <p id="email-error" class="error"></p>
+      </div>
+      <div class="field">
+        <label for="password">Пароль</label>
+        <input id="password" type="password" autocomplete="new-password" required
+               aria-describedby="password-hint password-error">
+        <p id="password-hint" class="hint">От 8 символов, включая строчную букву, прописную букву и цифру.</p>
+        <p id="password-error" class="error"></p>
+      </div>
+      <div class="field">
+        <label for="confirmation">Повторите пароль</label>
+        <input id="confirmation" type="password" autocomplete="new-password" required
+               aria-describedby="confirmation-error">
+        <p id="confirmation-error" class="error"></p>
+      </div>
+      <button type="submit">Зарегистрироваться</button>
+    </form>
+    <p id="result" role="status"></p>
+  </main>
+  <script>
+    const form = document.getElementById("registration");
+    const age = document.getElementById("age");
+    const email = document.getElementById("email");
+    const password = document.getElementById("password");
+    const confirmation = document.getElementById("confirmation");
+    const result = document.getElementById("result");
+    let submitted = false;
+
+    function checkAge() {
+      if (age.validity.badInput || age.validity.stepMismatch) return "Введите целое число.";
+      if (!age.value) return "Введите возраст.";
+      if (age.validity.rangeUnderflow || age.validity.rangeOverflow) return "Допустимый возраст — от 13 до 120 лет.";
+      return "";
+    }
+
+    function checkEmail() {
+      if (!email.value) return "Введите email.";
+      if (email.validity.typeMismatch || !/@[^@]+\.[^@]+$/.test(email.value)) return "Введите email в формате name@example.com.";
+      return "";
+    }
+
+    function checkPassword() {
+      const value = password.value;
+      if (!value) return "Введите пароль.";
+      if ([...value].length < 8) return "В пароле должно быть не меньше 8 символов.";
+      if (!/\p{Lu}/u.test(value)) return "Добавьте прописную букву.";
+      if (!/\p{Ll}/u.test(value)) return "Добавьте строчную букву.";
+      if (!/\p{Nd}/u.test(value)) return "Добавьте цифру.";
+      return "";
+    }
+
+    function checkConfirmation() {
+      if (!confirmation.value) return "Повторите пароль.";
+      if (confirmation.value !== password.value) return "Пароли не совпадают.";
+      return "";
+    }
+
+    function validate() {
+      const checks = [
+        [age, checkAge()],
+        [email, checkEmail()],
+        [password, checkPassword()],
+        [confirmation, checkConfirmation()]
+      ];
+
+      let firstInvalid = null;
+      for (const [field, error] of checks) {
+        document.getElementById(field.id + "-error").textContent = error;
+        if (error) {
+          field.setAttribute("aria-invalid", "true");
+          firstInvalid ??= field;
+        } else {
+          field.removeAttribute("aria-invalid");
+        }
+      }
+      return firstInvalid;
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submitted = true;
+      const firstInvalid = validate();
+      result.textContent = "";
+      if (firstInvalid) {
+        firstInvalid.focus();
+        return;
+      }
+
+      form.reset();
+      submitted = false;
+      result.textContent = "Данные прошли проверку.";
+    });
+
+    form.addEventListener("input", () => {
+      result.textContent = "";
+      if (submitted) validate();
+    });
+  </script>
+</body>
+</html>
